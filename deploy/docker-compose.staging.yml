@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: santen
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata-staging:/var/lib/postgresql/data
+    restart: always
+
+  backend:
+    build: 
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    environment:
+      - DATABASE_URL=postgres://postgres:password@db:5432/santen?sslmode=disable
+      - PORT=8080
+      - ENV=staging
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    restart: always
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  pgdata-staging:
